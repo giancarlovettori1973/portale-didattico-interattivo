@@ -181,6 +181,37 @@
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.001s !important;transition-duration:.001s !important}
   }
+
+  /* ---------- PAROLA CHE CADE DALL'ALTO ---------- */
+  .group-body{display:none !important}
+  .drop-lane{position:sticky;top:0;z-index:8;height:78px;margin:2px 0 8px;display:flex;
+    align-items:center;justify-content:center;border-radius:12px;
+    background:linear-gradient(var(--paper-2) 80%,rgba(251,248,242,0))}
+  .drop-lane::before{content:"";position:absolute;left:10px;right:10px;bottom:5px;
+    border-bottom:2px dashed var(--line)}
+  .lane-label{position:absolute;left:12px;top:5px;font-family:ui-sans-serif,system-ui,sans-serif;
+    font-size:11.5px;color:var(--ink-soft)}
+  .faller{display:inline-flex;align-items:center;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:600;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none;
+    font-size:clamp(18px,2.8vw,24px);padding:10px 22px 10px 16px;gap:10px;border-radius:999px;
+    border:2px solid var(--terra);background:#fff;cursor:grab;position:relative;
+    box-shadow:0 10px 22px -10px rgba(156,61,33,.55)}
+  .faller:active{cursor:grabbing}
+  .faller .dot{width:11px;height:11px;border-radius:50%;background:var(--terra);flex:0 0 auto}
+  .faller:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .faller[hidden]{display:none}
+  .faller.falling{animation:wordFall 1.15s cubic-bezier(.3,.7,.4,1) both}
+  @keyframes wordFall{
+    0%{transform:translateY(-300px) rotate(-8deg);opacity:0}
+    12%{opacity:1}
+    58%{transform:translateY(0) rotate(3deg)}
+    72%{transform:translateY(-16px) rotate(-1.5deg)}
+    86%{transform:translateY(0) rotate(.6deg)}
+    93%{transform:translateY(-4px)}
+    100%{transform:translateY(0) rotate(0)}}
+  .faller.leaving{animation:wordLeave .38s ease-in both;pointer-events:none}
+  @keyframes wordLeave{to{transform:scale(.55);opacity:0}}
+  .faller.lifted{opacity:.35}
 </style>
 </head>
 <body>
@@ -191,7 +222,7 @@
       <div class="seal" aria-hidden="true">🫀</div>
       <div>
         <h1>Il <em>corpo umano</em></h1>
-        <p class="sub">Trascina ogni parte nel punto giusto. Se indovini, la persona esulta con un <strong>“Ohhhhhh yeaaa baby baby!”</strong> allegro e scherzoso; se sbagli, sentirai un <strong>buzz</strong> e un urlo di dolore.</p>
+        <p class="sub">La parola cade dall&#8217;alto: trascinala sulla parte giusta della figura. Se indovini, la persona esulta con un <strong>“Ohhhhhh yeaaa baby baby!”</strong> allegro e scherzoso; se sbagli, sentirai un <strong>buzz</strong> e un urlo di dolore.</p>
       </div>
     </div>
     <div class="scoreboard">
@@ -205,6 +236,11 @@
       <div class="stage-head">
         <span id="stageTitle">Figura intera</span>
         <span id="stageHint">63 elementi da collocare</span>
+      </div>
+
+      <div class="drop-lane" id="dropLane">
+        <span class="lane-label" id="laneLabel">La parola arriva dall'alto: trascinala sulla figura</span>
+        <button type="button" class="faller" id="faller" hidden aria-label="Parola da trascinare"></button>
       </div>
 
       <div class="figure">
@@ -428,7 +464,7 @@
 
     <aside class="tray">
       <h2>Elementi da collocare</h2>
-      <p class="tip">Scegli un gruppo, poi trascina l'etichetta sulla figura — oppure toccala e tocca la zona giusta. Ogni indizio dice <em>dove</em> si trova la parte.</p>
+      <p class="tip">Scegli una sezione. La parola cade dall'alto: trascinala sulla parte giusta della figura. Tocca la parola o premi «Suggerimento» per un indizio.</p>
 
       <div class="group active" data-group="corpo" data-label="Figura intera" data-view="viewCorpo">
         <button class="group-head" type="button">
@@ -536,6 +572,7 @@
 
       <div class="actions">
         <button class="btn ghost-btn" id="hintBtn">Suggerimento</button>
+        <button class="btn ghost-btn" id="voiceBtn" aria-pressed="true">Voce: sì</button>
         <button class="btn ghost-btn" id="resetBtn">Ricomincia</button>
       </div>
 
@@ -598,6 +635,7 @@
     });
     stageTitle.textContent = g.label;
     updateProgress();
+    spawn();
   }
 
   groups.forEach(function(g){
@@ -935,6 +973,7 @@
       chip.classList.remove('selected');
       if(selected === chip) selected = null;
       solved++;
+      leaveFaller();
       celebrate();
       setMsg('Ohhhhhh yeaaa baby baby! ' + chip.textContent.trim() + ' è al posto suo. 🎉', 'ok');
       updateProgress();
@@ -947,8 +986,10 @@
           window.setTimeout(function(){
             activateGroup(next);
             setMsg('Gruppo completato! Passiamo a «' + next.label + '».', 'ok');
-          }, 520);
+          }, 900);
         }
+      } else {
+        window.setTimeout(spawn, 950);
       }
     } else {
       errors++;
@@ -957,6 +998,8 @@
       buzz();
       scream();
       painReaction();
+      retryFaller();
+      jokeWrong();
       setMsg('Buzz! La persona urla di dolore: ' + chip.textContent.trim() + ' va altrove.', 'bad');
       updateProgress();
       window.setTimeout(function(){
@@ -970,6 +1013,7 @@
     winText.textContent = 'Hai collocato tutte le ' + TOTAL + ' parti con ' +
       (errors === 0 ? 'zero errori. Perfetto!' : errors + (errors === 1 ? ' errore.' : ' errori.'));
     winBox.classList.add('show');
+    hideFaller();
     fanfare();
     setMsg('Tavola completata!', 'ok');
   }
@@ -1043,7 +1087,7 @@
       }
       var zone = zoneAt(x, y);
       if(zone){ attempt(chip, zone); }
-      else { setMsg("Rilascia l'etichetta sopra una zona della figura."); }
+      else { setMsg("Rilascia la parola sopra una parte della figura."); }
     });
 
     chip.addEventListener('pointercancel', function(){
@@ -1074,12 +1118,191 @@
     });
   });
 
+  /* ---------- PAROLA CHE CADE DALL'ALTO ---------- */
+  var faller = document.getElementById('faller');
+  var laneLabel = document.getElementById('laneLabel');
+  var current = null;
+
+  function pickNext(){
+    var left = activeGroup.chips.filter(function(c){ return !c.classList.contains('done'); });
+    if(!left.length) return null;
+    return left[Math.floor(Math.random() * left.length)];
+  }
+  function hideFaller(){
+    faller.classList.remove('falling','leaving','lifted');
+    faller.hidden = true;
+    current = null;
+  }
+  function spawn(){
+    clearSelection();
+    var next = pickNext();
+    if(!next){
+      hideFaller();
+      if(solved < TOTAL){
+        laneLabel.textContent = 'Sezione completata: scegline un\'altra';
+        setMsg('Sezione completata! Scegli un\'altra sezione.', 'ok');
+      }
+      return;
+    }
+    current = next;
+    laneLabel.textContent = "La parola arriva dall'alto: trascinala sulla figura";
+    faller.innerHTML = '<span class="dot"></span>';
+    faller.appendChild(document.createTextNode(next.textContent.trim()));
+    faller.classList.remove('falling','leaving','lifted');
+    faller.hidden = false;
+    void faller.offsetWidth;
+    faller.classList.add('falling');
+    setMsg('Trascina «' + next.textContent.trim() + '» sulla parte giusta della figura.');
+    sayWord(next.textContent.trim());
+  }
+  function leaveFaller(){
+    current = null;
+    faller.classList.remove('falling','lifted');
+    faller.classList.add('leaving');
+    window.setTimeout(function(){ faller.hidden = true; faller.classList.remove('leaving'); }, 400);
+  }
+  function retryFaller(){
+    faller.classList.remove('falling');
+    void faller.offsetWidth;
+    faller.classList.add('falling');
+  }
+
+  var fDown = false, fMoved = false, fSX = 0, fSY = 0;
+  faller.addEventListener('pointerdown', function(e){
+    if(!current || faller.classList.contains('leaving')) return;
+    if(e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    audioCtx();
+    var r = faller.getBoundingClientRect();
+    offX = e.clientX - r.left; offY = e.clientY - r.top;
+    fSX = e.clientX; fSY = e.clientY; fMoved = false; fDown = true;
+    try { faller.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  faller.addEventListener('pointermove', function(e){
+    if(!fDown) return;
+    e.preventDefault();
+    if(!fMoved){
+      var dx = e.clientX - fSX, dy = e.clientY - fSY;
+      if(Math.sqrt(dx*dx + dy*dy) < DRAG_THRESHOLD) return;
+      fMoved = true;
+      var r = faller.getBoundingClientRect();
+      ghost = faller.cloneNode(true);
+      ghost.removeAttribute('id');
+      ghost.className = 'chip faller ghost';
+      ghost.style.width = r.width + 'px';
+      ghost.style.height = r.height + 'px';
+      document.body.appendChild(ghost);
+      faller.classList.remove('falling');
+      faller.classList.add('lifted');
+    }
+    moveGhost(e.clientX, e.clientY);
+  });
+  faller.addEventListener('pointerup', function(e){
+    if(!fDown) return;
+    e.preventDefault();
+    var x = e.clientX, y = e.clientY, wasDrag = fMoved;
+    faller.classList.remove('lifted');
+    if(ghost){ ghost.remove(); ghost = null; }
+    fDown = false; fMoved = false;
+    if(!wasDrag){ if(current) select(current); return; }
+    var zone = zoneAt(x, y);
+    if(zone && current){ attempt(current, zone); }
+    else { setMsg("Rilascia la parola sopra una parte della figura."); }
+  });
+  faller.addEventListener('pointercancel', function(){
+    faller.classList.remove('lifted');
+    if(ghost){ ghost.remove(); ghost = null; }
+    fDown = false; fMoved = false;
+  });
+  faller.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      if(current) select(current);
+    }
+  });
+
+  /* ---------- VOCE ALLEGRA E SCHERZOSA (italiano) ---------- */
+  var voiceOn = true;
+  var voiceBtn = document.getElementById('voiceBtn');
+  var itVoice = null;
+  function pickItVoice(){
+    if(!('speechSynthesis' in window)) return null;
+    var vs = window.speechSynthesis.getVoices() || [];
+    var best = null;
+    for(var i = 0; i < vs.length; i++){
+      if(/^it/i.test(vs[i].lang)){
+        if(!best) best = vs[i];
+        if(/female|elsa|alice|federica|google italiano|paola|isabella|lucia/i.test(vs[i].name)){ best = vs[i]; break; }
+      }
+    }
+    return best;
+  }
+  function speakIt(text){
+    if(!voiceOn || !('speechSynthesis' in window)) return;
+    try{
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'it-IT';
+      u.pitch = 1.65;   // voce acuta e allegra
+      u.rate = 1.08;    // vivace, scherzosa
+      u.volume = 1;
+      itVoice = itVoice || pickItVoice();
+      if(itVoice) u.voice = itVoice;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }catch(err){}
+  }
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+  function cleanWord(w){ return w.replace(/\s*\((.*?)\)/, ' $1').toLowerCase(); }
+
+  /* se la voce umana "Ohhh yeaaa" sta ancora suonando, aspetta che finisca */
+  function afterYes(fn){
+    if(yesAudioEl && !yesAudioEl.paused && !yesAudioEl.ended && yesAudioEl.currentTime > 0){
+      var done = false;
+      var go = function(){ if(done) return; done = true; yesAudioEl.removeEventListener('ended', go); fn(); };
+      yesAudioEl.addEventListener('ended', go);
+      window.setTimeout(go, 3600);
+    } else { fn(); }
+  }
+  function sayWord(word){
+    var w = cleanWord(word);
+    afterYes(function(){
+      speakIt(pick([
+        'Dov\'è ' + w + '?',
+        'Trova ' + w + '!',
+        'Forza, ' + w + '!',
+        'Chi sa dov\'è ' + w + '?',
+        'Eccolo: ' + w + '! Dove va?'
+      ]));
+    });
+  }
+  function jokeWrong(){
+    window.setTimeout(function(){
+      speakIt(pick([
+        'Ahi! Che male!',
+        'Ahia! Ma dove mi tocchi?',
+        'Ehi! Quello non è il posto giusto!',
+        'Ohi ohi! Riprova, dai!',
+        'Ahah, no no no! Riprova!'
+      ]));
+    }, 800);
+  }
+  voiceBtn.addEventListener('click', function(){
+    voiceOn = !voiceOn;
+    voiceBtn.textContent = 'Voce: ' + (voiceOn ? 'sì' : 'no');
+    voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
+    if(!voiceOn && 'speechSynthesis' in window){ window.speechSynthesis.cancel(); }
+    else if(current){ sayWord(current.textContent.trim()); }
+  });
+  if('speechSynthesis' in window){
+    window.speechSynthesis.addEventListener && window.speechSynthesis.addEventListener('voiceschanged', function(){ itVoice = pickItVoice(); });
+  }
+
   /* ---------- BUTTONS ---------- */
   document.getElementById('resetBtn').addEventListener('click', reset);
   document.getElementById('playAgain').addEventListener('click', reset);
 
   document.getElementById('hintBtn').addEventListener('click', function(){
-    var target = selected;
+    var target = current || selected;
     if(!target){
       target = activeGroup.chips.filter(function(c){ return !c.classList.contains('done'); })[0];
     }
